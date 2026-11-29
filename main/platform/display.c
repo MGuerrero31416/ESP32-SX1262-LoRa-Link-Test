@@ -99,6 +99,20 @@ static void display_draw_status(const char *event, uint32_t sequence)
 	display_send_buffer();
 }
 
+static void display_draw_rx(uint32_t sequence, int16_t rssi_dbm, int8_t snr_db)
+{
+	char line[24];
+	u8g2_ClearBuffer(&display);
+	u8g2_SetFont(&display, u8g2_font_6x13_tr);
+	snprintf(line, sizeof(line), "PACKET %lu", (unsigned long)sequence);
+	u8g2_DrawStr(&display, 10, 18, line);
+	snprintf(line, sizeof(line), "RSSI %d dBm", rssi_dbm);
+	u8g2_DrawStr(&display, 10, 38, line);
+	snprintf(line, sizeof(line), "SNR %d dB", snr_db);
+	u8g2_DrawStr(&display, 10, 58, line);
+	display_send_buffer();
+}
+
 esp_err_t display_init(const char *role)
 {
 	const gpio_config_t output = {
@@ -140,8 +154,8 @@ esp_err_t display_show_tx(uint32_t sequence)
 	return ESP_OK;
 }
 
-esp_err_t display_show_rx(uint32_t sequence)
+esp_err_t display_show_rx(uint32_t sequence, int16_t rssi_dbm, int8_t snr_db)
 {
-	display_draw_status("RX", sequence);
+	display_draw_rx(sequence, rssi_dbm, snr_db);
 	return ESP_OK;
 }

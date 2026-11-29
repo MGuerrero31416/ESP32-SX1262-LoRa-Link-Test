@@ -40,7 +40,7 @@ void lora_rx_task_run(void *argument)
 		ESP_LOGI(TAG, "RECEIVE seq=%" PRIu32 " uptime=%" PRIu32 "s RSSI=%d dBm SNR=%d dB",
 				 sequence, uptime, frame.rssi_dbm, frame.snr_db);
 		if (g_display_enabled) {
-			ESP_ERROR_CHECK(display_show_rx(sequence));
+			ESP_ERROR_CHECK(display_show_rx(sequence, frame.rssi_dbm, frame.snr_db));
 		}
 	}
 }
