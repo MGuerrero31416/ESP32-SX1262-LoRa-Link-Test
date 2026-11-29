@@ -151,6 +151,16 @@ esp_err_t sx1262_read_buffer(uint8_t offset, uint8_t *payload, uint8_t length)
 
 esp_err_t sx1262_configure(const lora_radio_config_t *config)
 {
+	// LoRa bandwidth is 500 kHz divided by the value indexed by its SX1262 code.
+	static const uint8_t bandwidth_divisors[] = {64, 32, 16, 8, 4, 2, 1, 0, 48, 24, 12};
+	ESP_RETURN_ON_FALSE(config != NULL, ESP_ERR_INVALID_ARG, TAG, "radio config is required");
+	ESP_RETURN_ON_FALSE(config->spreading_factor >= 5 && config->spreading_factor <= 12,
+						ESP_ERR_INVALID_ARG, TAG, "invalid spreading factor");
+	ESP_RETURN_ON_FALSE(config->bandwidth < sizeof(bandwidth_divisors) &&
+						bandwidth_divisors[config->bandwidth] != 0,
+						ESP_ERR_INVALID_ARG, TAG, "invalid LoRa bandwidth");
+	// Tsym = 2^SF * divisor / 500000 seconds; 8000 represents 16 ms.
+	uint8_t ldro = ((1U << config->spreading_factor) * bandwidth_divisors[config->bandwidth] >= 8000U);
 	sx1262_config = *config;
 
 	uint8_t standby[] = {0x00};
@@ -164,7 +174,7 @@ esp_err_t sx1262_configure(const lora_radio_config_t *config)
 	uint8_t rf_frequency[] = {(uint8_t)(frequency >> 24), (uint8_t)(frequency >> 16), (uint8_t)(frequency >> 8), (uint8_t)frequency};
 	uint8_t buffer_base[] = {0x00, 0x00};
 	uint8_t packet_params[] = {0x00, config->preamble_length, 0x00, config->packet_max_len, 0x01, 0x00};
-	uint8_t modulation[] = {config->spreading_factor, config->bandwidth, config->coding_rate, 0x00};
+	uint8_t modulation[] = {config->spreading_factor, config->bandwidth, config->coding_rate, ldro};
 	uint8_t tx_params[] = {config->tx_power_dbm, 0x04};
 
 	ESP_RETURN_ON_ERROR(sx1262_reset(), TAG, "radio reset failed");

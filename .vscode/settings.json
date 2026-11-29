@@ -35,5 +35,6 @@
     "--query-driver=**",
     "--compile-commands-dir=d:\\ESP_3\\LoRa-Test1\\build"
   ],
-  "idf.flashType": "UART"
+  "idf.flashType": "UART",
+  "idf.port": "COM5"
 }

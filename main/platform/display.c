@@ -116,7 +116,7 @@ static void display_draw_rx(uint32_t sequence, int16_t rssi_dbm, int8_t snr_db)
 esp_err_t display_init(const char *role)
 {
 	const gpio_config_t output = {
-		.pin_bit_mask = (1ULL << OLED_VEXT) | (1ULL << OLED_RESET),
+		.pin_bit_mask = (1ULL << OLED_RESET),
 		.mode = GPIO_MODE_OUTPUT,
 	};
 	const i2c_master_bus_config_t bus_config = {
@@ -130,7 +130,6 @@ esp_err_t display_init(const char *role)
 
 	ESP_RETURN_ON_FALSE(role != NULL, ESP_ERR_INVALID_ARG, TAG, "display role is required");
 	ESP_RETURN_ON_ERROR(gpio_config(&output), TAG, "OLED GPIO setup failed");
-	gpio_set_level(OLED_VEXT, 0);
 	gpio_set_level(OLED_RESET, 1);
 	ESP_RETURN_ON_ERROR(i2c_new_master_bus(&bus_config, &display_bus), TAG, "I2C bus setup failed");
 	(void)snprintf(display_role, sizeof(display_role), "%s", role);

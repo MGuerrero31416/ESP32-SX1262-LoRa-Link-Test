@@ -1,7 +1,7 @@
 #include "User_Settings.h"
 
 const lora_radio_config_t g_lora_radio = {
-	.frequency_hz = 923000000UL, // Heltec WiFi LoRa 32 V4 / GC1109 band
+	.frequency_hz = 923000000UL, // Heltec WiFi LoRa 32 V4 / KCT8103L band
 	.bandwidth = 0x04, // 125 kHz
 	.spreading_factor = 11, // Robust indoor starting point; use SF11 if the link is marginal
 	.coding_rate = 0x01, // 4/5

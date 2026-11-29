@@ -11,13 +11,13 @@
 #define LORA_BUSY GPIO_NUM_13
 #define LORA_DIO1 GPIO_NUM_14
 
-// GC1109 front-end module control.
+// KCT8103L front-end module control.
 #define LORA_PA_POWER GPIO_NUM_7
-#define LORA_PA_EN GPIO_NUM_2
-#define LORA_PA_TX_EN GPIO_NUM_46
+#define LORA_PA_CSD GPIO_NUM_2
+#define LORA_PA_CTX GPIO_NUM_5
 
 // Heltec WiFi LoRa 32 V4 onboard OLED wiring.
 #define OLED_SDA GPIO_NUM_17
 #define OLED_SCL GPIO_NUM_18
 #define OLED_RESET GPIO_NUM_21
-#define OLED_VEXT GPIO_NUM_36
+#define BOARD_VEXT GPIO_NUM_36

@@ -11,7 +11,7 @@ choice LORA_ROLE
         bool "Receiver"
 endchoice
 
-config LORA_PA_GC1109
+config LORA_PA_KCT8103L
     bool
     default y
 

@@ -3,6 +3,7 @@
 #include "board_pins.h"
 #include "driver/spi_master.h"
 #include "esp_check.h"
+#include "esp_rom_sys.h"
 #include "freertos/semphr.h"
 #include "freertos/task.h"
 
@@ -25,17 +26,17 @@ static void IRAM_ATTR lora_dio1_isr(void *argument)
 void lora_hal_fem_set_rx(void)
 {
 	gpio_set_level(LORA_PA_POWER, 1);
-	gpio_set_level(LORA_PA_EN, 1);
-	gpio_set_level(LORA_PA_TX_EN, 0);
+	gpio_set_level(LORA_PA_CSD, 1);
+	gpio_set_level(LORA_PA_CTX, 0);
 }
 
 void lora_hal_fem_set_tx(void)
 {
 	gpio_set_level(LORA_PA_POWER, 1);
-	gpio_set_level(LORA_PA_EN, 1);
-	vTaskDelay(pdMS_TO_TICKS(1));
-	gpio_set_level(LORA_PA_TX_EN, 1);
-	vTaskDelay(pdMS_TO_TICKS(2));
+	gpio_set_level(LORA_PA_CSD, 1);
+	esp_rom_delay_us(1000);
+	gpio_set_level(LORA_PA_CTX, 1);
+	esp_rom_delay_us(2000);
 }
 
 void lora_hal_set_reset(uint32_t level)
@@ -88,10 +89,16 @@ uint32_t lora_hal_dio1_isr_count(void)
 esp_err_t lora_hal_init(void)
 {
 	gpio_config_t output = {
-		.pin_bit_mask = (1ULL << LORA_RESET) | (1ULL << LORA_PA_POWER) | (1ULL << LORA_PA_EN) | (1ULL << LORA_PA_TX_EN),
+		.pin_bit_mask = (1ULL << LORA_RESET) | (1ULL << LORA_PA_POWER) |
+						(1ULL << LORA_PA_CSD) | (1ULL << LORA_PA_CTX) | (1ULL << BOARD_VEXT),
 		.mode = GPIO_MODE_OUTPUT,
 	};
 	ESP_RETURN_ON_ERROR(gpio_config(&output), TAG, "reset GPIO setup failed");
+	ESP_RETURN_ON_ERROR(gpio_set_level(BOARD_VEXT, 0), TAG, "VEXT enable failed");
+	ESP_RETURN_ON_ERROR(gpio_set_level(LORA_PA_CTX, 0), TAG, "FEM CTX setup failed");
+	ESP_RETURN_ON_ERROR(gpio_set_level(LORA_PA_CSD, 0), TAG, "FEM shutdown failed");
+	ESP_RETURN_ON_ERROR(gpio_set_level(LORA_PA_POWER, 1), TAG, "FEM power enable failed");
+	esp_rom_delay_us(1000);
 	lora_hal_fem_set_rx();
 
 	gpio_config_t input = {
