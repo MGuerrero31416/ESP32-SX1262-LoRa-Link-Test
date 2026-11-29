@@ -34,25 +34,15 @@ The two Heltec WiFi LoRa 32 V4 boards running the link test:
 The project is structured to follow the same separation pattern used in the BACnet master project so it can later be integrated into a larger ESP32 application cleanly.
 
 ```text
-main/
-├── app/
-│   ├── lora_link.c
-│   ├── lora_link.h
-│   ├── lora_tx_task.c
-│   ├── lora_tx_task.h
-│   ├── lora_rx_task.c
-│   └── lora_rx_task.h
-├── platform/
-│   ├── board_pins.h
-│   ├── lora_hal.c
-│   ├── lora_hal.h
-│   ├── sx1262.c
-│   └── sx1262.h
-├── User_Settings.c
-├── User_Settings.h
-├── main.c
-├── Kconfig.projbuild
-├── CMakeLists.txt
+.
+├── main/
+│   ├── app/                 # Link, TX, and RX tasks
+│   ├── platform/            # Radio, GPIO, and display drivers
+│   ├── User_Settings.c
+│   ├── User_Settings.h
+│   ├── main.c
+│   ├── Kconfig.projbuild
+│   └── CMakeLists.txt
 ├── sdkconfig.defaults
 ├── tools/
 │   └── build_idf60.ps1
@@ -73,14 +63,14 @@ main/
 
 ## Configuration
 
-The default settings are centralized in `main/User_Settings.c` and `main/User_Settings.h` to keep the radio configuration separate from the driver logic.
+Radio settings are centralized in `main/User_Settings.c` and `main/User_Settings.h`. The Kconfig firmware role choice selects the TX or RX task; it does not set the radio parameters.
 
 These files contain:
 
 - radio frequency and modulation defaults;
 - packet and preamble settings;
 - TX power and timeout configuration;
-- transmit periodic timing and role-specific defaults.
+- transmit periodic timing;
 - onboard OLED display enable state.
 
 Relevant parameters include:
@@ -90,13 +80,19 @@ Relevant parameters include:
 - `spreading_factor` = 11
 - `coding_rate` = 4/5 (`0x01`)
 - `preamble_length` = 12
-- `tx_power_dbm` = 22
+- `tx_power_dbm` = 22 (SX1262 output setting, not measured antenna power)
 - `packet_max_len` = 32
 - `g_lora_tx_interval_ms` = 3000
 - `g_lora_tx_timeout_ms` = 5000
 - `g_display_enabled` = `true`
 
 Set `g_display_enabled` to `false` in `main/User_Settings.c` to run without the onboard OLED. When disabled, the firmware skips OLED reset/I2C initialization and all TX/RX display updates; GPIO36 VEXT is still enabled during radio initialization.
+
+Both boards must be built and flashed with matching radio settings. LoRa uses an explicit header and CRC; the sync word is not explicitly programmed by this firmware.
+
+LDRO is selected automatically when the symbol duration is at least 16 ms. It is enabled for both SF11/BW125 (16.384 ms) and SF12/BW125 (32.768 ms).
+
+**TX timeout:** The radio's TX timeout is fixed at 1 second in `main/app/lora_link.c`, independently of the 5-second host wait in `g_lora_tx_timeout_ms`. A 12-byte SF12/BW125 packet with the current preamble and CRC takes about 1.55 seconds on air, so the radio timeout must be increased before using that configuration. Allow additional margin for longer packets.
 
 ## Build
 
@@ -122,11 +118,17 @@ The configuration exposes the following role options:
 
 The OLED is controlled independently in `main/User_Settings.c` with `g_display_enabled`, so it can be disabled without changing the transmitter/receiver role or radio configuration.
 
-Build one board as the transmitter and the other as the receiver. The transmitter sends a 12-byte binary packet containing a 32-bit sequence number and a 32-bit uptime counter every 3 seconds. The receiver logs the incoming sequence, uptime, RSSI, SNR, and missing packet numbers.
+Build and flash one board as the transmitter and the other as the receiver, selecting the role before each build. The transmitter sends a 12-byte binary packet containing a 32-bit sequence number and a 32-bit uptime counter, then waits 3 seconds before the next transmission. The receiver logs the incoming sequence, uptime, RSSI, SNR, and sequence gaps. The TX sequence advances even after a send failure, so gaps can include failed transmissions as well as receive loss.
 
 ## Hardware notes
 
-This project targets the HTIT-WB32LAF V4.3 KCT8103L FEM implementation. The older GC1109 and no-external-PA variants are not supported. The existing SX1262 TCXO setting is 3.3 V with a 5 ms startup delay; Heltec's reference driver uses 1.8 V, but the fitted oscillator's voltage specification has not been confirmed. LDRO is enabled when the configured symbol duration is at least 16 ms. Rebuild and flash both boards after changing radio settings.
+This project targets the HTIT-WB32LAF V4.3 KCT8103L FEM implementation. The older GC1109 and no-external-PA variants are not supported. Identify the board and FEM before flashing.
+
+The firmware enables FEM power on GPIO7 and CSD on GPIO2. It drives CTX (GPIO5) low for RX with the LNA enabled and high for TX; SX1262 DIO2 automatically drives CPS. GPIO36 VEXT is active-low and is enabled even when the OLED is disabled.
+
+The existing SX1262 TCXO setting is **3.3 V** with a 5 ms startup delay. Heltec's reference driver uses **1.8 V**, but the fitted oscillator's voltage specification has not been confirmed. Verify the oscillator specification before operating the boards; the code has not been hardware-validated for this setting.
+
+The configured 923 MHz frequency and SX1262 output power are not guarantees of regulatory compliance or antenna-port power. Account for the FEM, antenna, and local regulations when testing.
 
 Hardware references:
 
